@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fare War // IndiGo vs Air India</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg: #0c1420;
+  --panel: #121d2e;
+  --panel-2: #17253a;
+  --line: #24374f;
+  --text: #e9edf3;
+  --muted: #8397b3;
+  --indigo: #3b5fe0;
+  --indigo-dim: #22335e;
+  --ai: #d94a3e;
+  --ai-dim: #4a2420;
+  --gold: #e3ab3d;
+  --good: #3fbf8f;
+}
+
+*{box-sizing:border-box; margin:0; padding:0;}
+
+body{
+  background:
+    radial-gradient(ellipse at 20% -10%, rgba(59,95,224,0.12), transparent 55%),
+    radial-gradient(ellipse at 90% 0%, rgba(217,74,62,0.10), transparent 50%),
+    var(--bg);
+  color: var(--text);
+  font-family: 'Space Grotesk', sans-serif;
+  padding: 0 0 80px;
+  min-height: 100vh;
+}
+
+.wrap{ max-width: 980px; margin: 0 auto; padding: 0 20px; }
+
+/* ---------- HEADER : departure board ---------- */
+.board{
+  background: #08111c;
+  border-bottom: 2px solid var(--line);
+  padding: 28px 20px 22px;
+  position: relative;
+  overflow: hidden;
+}
+.board::before{
+  content:"";
+  position:absolute; inset:0;
+  background: repeating-linear-gradient(180deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 4px);
+  pointer-events:none;
+}
+.board-inner{ max-width:980px; margin:0 auto; position:relative; }
+.eyebrow{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:11px; letter-spacing:.22em; text-transform:uppercase;
+  color: var(--gold); margin-bottom:10px;
+}
+.board h1{
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight:700; letter-spacing:-0.01em; line-height:1.05;
+}
+.board h1 span.ig{ color: var(--indigo); }
+.board h1 span.ai{ color: var(--ai); }
+.board p.sub{
+  margin-top:12px; color:var(--muted); font-size:15px; max-width:640px; line-height:1.6;
+}
+.status-row{
+  display:flex; gap:18px; margin-top:22px; flex-wrap:wrap;
+  font-family:'IBM Plex Mono', monospace; font-size:12px;
+}
+.status-chip{
+  border:1px solid var(--line); padding:6px 12px; border-radius:3px;
+  color:var(--muted); display:flex; align-items:center; gap:8px;
+}
+.status-chip .dot{ width:6px; height:6px; border-radius:50%; background:var(--good); box-shadow:0 0 8px var(--good); }
+
+/* ---------- NAV TABS ---------- */
+.tabs{
+  display:flex; gap:0; margin: 34px 0 0; border-bottom:1px solid var(--line);
+}
+.tab{
+  font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--muted); background:none; border:none; padding:12px 18px; cursor:pointer;
+  border-bottom:2px solid transparent; transition: color .2s, border-color .2s;
+}
+.tab:hover{ color:var(--text); }
+.tab.active{ color:var(--gold); border-bottom-color:var(--gold); }
+
+.panel{ display:none; padding-top:34px; }
+.panel.active{ display:block; animation: fade .35s ease; }
+@keyframes fade{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+section{ margin-bottom:38px; }
+h2{ font-size:20px; font-weight:600; margin-bottom:6px; }
+h2 .num{ font-family:'IBM Plex Mono',monospace; color:var(--gold); font-size:14px; margin-right:8px;}
+.lead{ color:var(--muted); font-size:14.5px; line-height:1.65; max-width:680px; margin-bottom:20px;}
+
+/* ---------- SELECTOR BUTTONS (gate boards) ---------- */
+.players{ display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:26px; }
+@media (max-width:640px){ .players{ grid-template-columns:1fr; } }
+.player-card{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px;
+}
+.player-card .pname{ font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.12em; text-transform:uppercase; margin-bottom:12px; }
+.player-card.ig .pname{ color:var(--indigo); }
+.player-card.ai .pname{ color:var(--ai); }
+.choice-row{ display:flex; gap:10px; }
+.choice-btn{
+  flex:1; background:var(--panel-2); border:1px solid var(--line); color:var(--text);
+  font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:13.5px;
+  padding:14px 10px; border-radius:5px; cursor:pointer; transition:.18s;
+}
+.choice-btn:hover{ border-color: var(--muted); }
+.player-card.ig .choice-btn.selected{ background:var(--indigo-dim); border-color:var(--indigo); color:#c9d6ff; }
+.player-card.ai .choice-btn.selected{ background:var(--ai-dim); border-color:var(--ai); color:#ffd6d2; }
+.choice-btn small{ display:block; font-family:'IBM Plex Mono',monospace; font-weight:400; color:var(--muted); font-size:10.5px; margin-top:4px; }
+
+/* ---------- SPLIT FLAP MATRIX ---------- */
+.matrix-wrap{ overflow-x:auto; margin-bottom:22px; }
+.matrix{
+  border-collapse:separate; border-spacing:6px; margin: 0 auto;
+}
+.matrix th{
+  font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--muted); font-weight:500; padding:6px 10px;
+}
+.matrix th.ig-h{ color:var(--indigo); }
+.matrix th.ai-h{ color:var(--ai); }
+.cell{
+  width:160px; height:96px; background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  position:relative; transition: border-color .25s, box-shadow .25s, background .25s;
+}
+.cell.active{
+  border-color:var(--gold); box-shadow:0 0 0 1px var(--gold), 0 0 24px rgba(227,171,61,0.25); background:var(--panel-2);
+}
+.cell.nash::after{
+  content:"NASH EQ."; position:absolute; top:6px; right:8px;
+  font-family:'IBM Plex Mono',monospace; font-size:8.5px; letter-spacing:.1em; color:var(--good);
+}
+.cell.spe::after{
+  content:"SPE"; position:absolute; top:6px; right:8px;
+  font-family:'IBM Plex Mono',monospace; font-size:8.5px; letter-spacing:.1em; color:var(--good);
+}
+.flap-pair{ display:flex; height:100%; align-items:center; justify-content:center; gap:14px; }
+.flap{ text-align:center; }
+.flap .val{
+  font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:30px;
+  display:inline-block; min-width:40px; transition: transform .3s;
+}
+.flap.ig-flap .val{ color:var(--indigo); }
+.flap.ai-flap .val{ color:var(--ai); }
+.flap .lbl{ font-family:'IBM Plex Mono',monospace; font-size:9px; color:var(--muted); letter-spacing:.1em; margin-top:2px;}
+.flip{ animation: flip .4s ease; }
+@keyframes flip{ 0%{ transform:rotateX(90deg); opacity:0.2;} 60%{transform:rotateX(0deg); opacity:1;} 100%{transform:none;} }
+
+/* ---------- REASONING LOG ---------- */
+.log{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 20px;
+  font-family:'IBM Plex Mono',monospace; font-size:13px; line-height:1.85; color:var(--muted);
+  min-height:60px;
+}
+.log b{ color:var(--text); }
+.log .ig-t{ color:var(--indigo); }
+.log .ai-t{ color:var(--ai); }
+.log .good-t{ color:var(--good); font-weight:600;}
+
+/* ---------- BUTTON ---------- */
+.btn{
+  background:var(--gold); color:#1a1305; border:none; padding:11px 20px; border-radius:5px;
+  font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:12px; letter-spacing:.06em; text-transform:uppercase;
+  cursor:pointer; transition:.2s;
+}
+.btn:hover{ filter:brightness(1.08); transform:translateY(-1px); }
+.btn.ghost{ background:none; border:1px solid var(--line); color:var(--muted); }
+
+/* ---------- SEQUENTIAL TREE ---------- */
+.tree{ display:flex; flex-direction:column; align-items:center; gap:0; margin: 10px 0 26px; }
+.tree-node{
+  font-family:'IBM Plex Mono',monospace; font-size:12px; text-align:center; color:var(--muted);
+}
+.root-label{ margin-bottom:10px; color:var(--gold); letter-spacing:.1em; text-transform:uppercase; font-size:11px;}
+.branch-row{ display:flex; gap:60px; position:relative; padding-top:26px; }
+.branch-row::before{
+  content:""; position:absolute; top:0; left:50%; width:1px; height:26px; background:var(--line); transform:translateX(-50%);
+}
+.branch{ display:flex; flex-direction:column; align-items:center; }
+.branch-btn{
+  background:var(--panel); border:1px solid var(--line); color:var(--text); border-radius:5px;
+  padding:10px 16px; font-family:'Space Grotesk'; font-weight:600; font-size:13px; cursor:pointer;
+  transition:.18s;
+}
+.branch-btn:hover{ border-color:var(--muted); }
+.branch-btn.chosen{ background:var(--indigo-dim); border-color:var(--indigo); color:#c9d6ff; }
+.sub-branch-row{ display:flex; gap:26px; margin-top:22px; position:relative; padding-top:22px; }
+.sub-branch-row::before{ content:""; position:absolute; top:0; left:50%; width:1px; height:22px; background:var(--line); transform:translateX(-50%);}
+.leaf{
+  background:var(--panel-2); border:1px solid var(--line); border-radius:5px; padding:10px 14px; text-align:center;
+  min-width:110px;
+}
+.leaf.best{ border-color:var(--good); box-shadow:0 0 14px rgba(63,191,143,0.2); }
+.leaf .lp{ font-family:'IBM Plex Mono',monospace; font-size:9px; color:var(--muted); letter-spacing:.08em;}
+.leaf .lv{ font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:16px; margin-top:4px; }
+.leaf .lv .ig-t{ color:var(--indigo); }
+.leaf .lv .ai-t{ color:var(--ai); }
+.leaf.dim{ opacity:.35; }
+
+/* ---------- COMPARISON TABLE ---------- */
+.cmp{ width:100%; border-collapse:collapse; font-size:13.5px; }
+.cmp th{
+  text-align:left; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--gold); padding:10px 14px; border-bottom:1px solid var(--line);
+}
+.cmp td{ padding:12px 14px; border-bottom:1px solid var(--line); color:var(--muted); vertical-align:top; }
+.cmp tr:last-child td{ border-bottom:none; }
+
+/* ---------- CARD (recommendation) ---------- */
+.rec-card{
+  background: linear-gradient(160deg, var(--panel), var(--panel-2));
+  border:1px solid var(--line); border-radius:8px; padding:22px 24px; border-left:3px solid var(--gold);
+}
+.rec-card h3{ font-size:15px; margin-bottom:8px; color:var(--gold); font-family:'IBM Plex Mono',monospace; letter-spacing:.04em; text-transform:uppercase;}
+.rec-card p{ color:var(--text); font-size:14.5px; line-height:1.7; }
+.rec-card p + p{ margin-top:10px; }
+
+footer{ text-align:center; color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:11px; margin-top:60px; letter-spacing:.05em;}
+</style>
+</head>
+<body>
+
+<div class="board">
+  <div class="board-inner">
+    <div class="eyebrow">Departure Board · Fare Strategy Terminal</div>
+    <h1><span class="ig">IndiGo</span> vs <span class="ai">Air India</span> — the pricing game</h1>
+    <p class="sub">Two carriers, one crowded sky. Play both the one-shot pricing standoff and the real sequence of moves that followed — and watch the fare war write itself.</p>
+    <div class="status-row">
+      <div class="status-chip"><span class="dot"></span> LIVE SIMULATION</div>
+      <div class="status-chip">MARKET: DOMESTIC INDIA</div>
+      <div class="status-chip">SEGMENT: DISCOUNT vs PREMIUM</div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab active" data-tab="sim">01 · Simultaneous Game</button>
+    <button class="tab" data-tab="seq">02 · Sequential Game</button>
+    <button class="tab" data-tab="cmp">03 · Comparison</button>
+    <button class="tab" data-tab="rec">04 · Recommendation</button>
+  </div>
+
+  <!-- ===================== PANEL 1: SIMULTANEOUS ===================== -->
+  <div class="panel active" id="panel-sim">
+    <section>
+      <h2><span class="num">01</span>Choose both moves at once</h2>
+      <p class="lead">Neither airline can see the other's move before choosing. Pick a strategy for each carrier and watch the board flip to reveal the payoffs (IndiGo, Air India), in profit index points.</p>
+
+      <div class="players">
+        <div class="player-card ig">
+          <div class="pname">IndiGo</div>
+          <div class="choice-row">
+            <button class="choice-btn" data-player="ig" data-choice="D">Discount<small>fare cut</small></button>
+            <button class="choice-btn" data-player="ig" data-choice="P">Premium<small>hold full service</small></button>
+          </div>
+        </div>
+        <div class="player-card ai">
+          <div class="pname">Air India</div>
+          <div class="choice-row">
+            <button class="choice-btn" data-player="ai" data-choice="D">Discount<small>fare cut</small></button>
+            <button class="choice-btn" data-player="ai" data-choice="P">Premium<small>hold full service</small></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="matrix-wrap">
+        <table class="matrix">
+          <tr>
+            <th></th>
+            <th class="ai-h">Air India: Discount</th>
+            <th class="ai-h">Air India: Premium</th>
+          </tr>
+          <tr>
+            <th class="ig-h">IndiGo: Discount</th>
+            <td><div class="cell" id="cell-DD"><div class="flap-pair"><div class="flap ig-flap"><span class="val">5</span><div class="lbl">INDIGO</div></div><div class="flap ai-flap"><span class="val">4</span><div class="lbl">AIR INDIA</div></div></div></div></td>
+            <td><div class="cell" id="cell-DP"><div class="flap-pair"><div class="flap ig-flap"><span class="val">8</span><div class="lbl">INDIGO</div></div><div class="flap ai-flap"><span class="val">3</span><div class="lbl">AIR INDIA</div></div></div></div></td>
+          </tr>
+          <tr>
+            <th class="ig-h">IndiGo: Premium</th>
+            <td><div class="cell" id="cell-PD"><div class="flap-pair"><div class="flap ig-flap"><span class="val">3</span><div class="lbl">INDIGO</div></div><div class="flap ai-flap"><span class="val">7</span><div class="lbl">AIR INDIA</div></div></div></div></td>
+            <td><div class="cell" id="cell-PP"><div class="flap-pair"><div class="flap ig-flap"><span class="val">6</span><div class="lbl">INDIGO</div></div><div class="flap ai-flap"><span class="val">6</span><div class="lbl">AIR INDIA</div></div></div></div></td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="log" id="sim-log">Select a strategy for both airlines to see what happens.</div>
+
+      <div style="margin-top:16px; display:flex; gap:10px;">
+        <button class="btn" id="sim-dominant">Reveal dominant strategies</button>
+        <button class="btn ghost" id="sim-reset">Reset</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================== PANEL 2: SEQUENTIAL ===================== -->
+  <div class="panel" id="panel-seq">
+    <section>
+      <h2><span class="num">02</span>IndiGo moves first</h2>
+      <p class="lead">On 1 July 2026 IndiGo launched its unbundled "Lite" fare — a credible, irreversible commitment backed by a ~440-aircraft fleet and a cost base Air India can't easily match. Air India then had to respond. Play IndiGo's opening move, then see Air India's best reply by backward induction.</p>
+
+      <div class="tree">
+        <div class="root-label">IndiGo commits</div>
+        <div class="branch-row" id="root-branches">
+          <div class="branch">
+            <button class="branch-btn" data-root="D">Discount<br><small style="font-weight:400;color:var(--muted)">(Lite fare)</small></button>
+          </div>
+          <div class="branch">
+            <button class="branch-btn" data-root="P">Premium<br><small style="font-weight:400;color:var(--muted)">(hold full-service)</small></button>
+          </div>
+        </div>
+        <div class="sub-branch-row" id="seq-result" style="display:none;"></div>
+      </div>
+
+      <div class="log" id="seq-log">Click one of IndiGo's opening moves above to run backward induction on Air India's response.</div>
+    </section>
+  </div>
+
+  <!-- ===================== PANEL 3: COMPARISON ===================== -->
+  <div class="panel" id="panel-cmp">
+    <section>
+      <h2><span class="num">03</span>Same equilibrium, two very different routes</h2>
+      <p class="lead">Both games converge on (Discount, Discount) — but who commits first changes who's really in control of the outcome.</p>
+      <table class="cmp">
+        <tr><th>Simultaneous</th><th>Sequential</th></tr>
+        <tr><td>Both discount on a mutual guess</td><td>IndiGo commits first (Lite fare)</td></tr>
+        <tr><td>Symmetric price war, blame shared</td><td>Air India forced to follow (Basic fare)</td></tr>
+        <tr><td>Uncertain who "blinks" first</td><td>IndiGo locks in first-mover share gains before Air India reacts</td></tr>
+        <tr><td>Outcome: Nash Equilibrium</td><td>Outcome: Subgame Perfect Equilibrium</td></tr>
+      </table>
+    </section>
+  </div>
+
+  <!-- ===================== PANEL 4: RECOMMENDATION ===================== -->
+  <div class="panel" id="panel-rec">
+    <section>
+      <h2><span class="num">04</span>What should Air India actually do?</h2>
+      <div class="rec-card">
+        <h3>Managerial recommendation</h3>
+        <p>Matching IndiGo's discount fare is the rational defensive move — it avoids the worst outcome (a payoff of 3) — but full matching locks Air India out of the differentiation strategy where it has real strength.</p>
+        <p>The better long-term play is <b style="color:var(--text)">partial matching + accelerated premium differentiation</b>: use the Basic fare only to plug the low-end leak, while doubling down on the international premium segment — backed by a $400M cabin retrofit program and wide-body expansion — where Air India is gaining ground. Racing IndiGo purely on cost is a fight Air India's cost structure isn't built to win.</p>
+      </div>
+    </section>
+  </div>
+
+  <footer>SIMULATION MODEL · BASED ON PUBLIC FY26 FARE-STRATEGY REPORTING · FOR CLASSROOM USE</footer>
+</div>
+
+<script>
+// ---------- TAB SWITCHING ----------
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-'+tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ---------- SIMULTANEOUS GAME ----------
+const payoffs = {
+  DD: [5,4], DP: [8,3], PD: [3,7], PP: [6,6]
+};
+let choice = { ig: null, ai: null };
+
+function flipCell(id){
+  const cell = document.getElementById('cell-'+id);
+  cell.querySelectorAll('.val').forEach(v=>{
+    v.classList.remove('flip'); void v.offsetWidth; v.classList.add('flip');
+  });
+}
+
+function updateSim(){
+  document.querySelectorAll('.cell').forEach(c=>c.classList.remove('active','nash'));
+  const log = document.getElementById('sim-log');
+  if(!choice.ig || !choice.ai){
+    log.innerHTML = 'Select a strategy for both airlines to see what happens.';
+    return;
+  }
+  const key = choice.ig + choice.ai;
+  const cell = document.getElementById('cell-'+key);
+  cell.classList.add('active');
+  flipCell(key);
+  const [igP, aiP] = payoffs[key];
+
+  const igLabel = choice.ig === 'D' ? 'Discount' : 'Premium';
+  const aiLabel = choice.ai === 'D' ? 'Discount' : 'Premium';
+
+  let msg = `<b class="ig-t">IndiGo: ${igLabel}</b> &nbsp;×&nbsp; <b class="ai-t">Air India: ${aiLabel}</b> → payoff (<b>${igP}</b>, <b>${aiP}</b>).<br>`;
+
+  if(key === 'DD'){
+    msg += "This is the <span class=\"good-t\">Nash Equilibrium</span>. Neither airline can improve by switching alone — IndiGo would drop to 3, Air India would drop to 3. Yet both would have scored 6 at (Premium, Premium). Classic Prisoner's Dilemma.";
+    cell.classList.add('nash');
+  } else if(key === 'PP'){
+    msg += 'This is the jointly best outcome (6, 6) — but it is <b>not stable</b>. Either airline can unilaterally switch to Discount and do better, so rational self-interest pulls the market away from here.';
+  } else if(key === 'DP'){
+    msg += "IndiGo undercuts while Air India holds price — IndiGo grabs share (8) at Air India's expense (3). Air India's best reply here is to switch to Discount.";
+  } else {
+    msg += "Air India undercuts while IndiGo holds price — Air India gains (7) at IndiGo's expense (3). IndiGo's best reply here is to switch to Discount.";
+  }
+  log.innerHTML = msg;
+}
+
+document.querySelectorAll('.choice-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const player = btn.dataset.player;
+    document.querySelectorAll(`.choice-btn[data-player="${player}"]`).forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    choice[player] = btn.dataset.choice;
+    updateSim();
+  });
+});
+
+document.getElementById('sim-reset').addEventListener('click', ()=>{
+  choice = { ig:null, ai:null };
+  document.querySelectorAll('.choice-btn').forEach(b=>b.classList.remove('selected'));
+  document.querySelectorAll('.cell').forEach(c=>c.classList.remove('active','nash'));
+  document.getElementById('sim-log').innerHTML = 'Select a strategy for both airlines to see what happens.';
+});
+
+document.getElementById('sim-dominant').addEventListener('click', ()=>{
+  const log = document.getElementById('sim-log');
+  log.innerHTML = `
+    <b class="ig-t">IndiGo:</b> Discount beats Premium whichever way Air India moves (5 &gt; 3, and 8 &gt; 6) → Discount is dominant.<br>
+    <b class="ai-t">Air India:</b> Discount beats Premium whichever way IndiGo moves (4 &gt; 3, and 7 &gt; 6) → Discount is dominant.<br>
+    Two dominant strategies always meeting at one cell is what makes (Discount, Discount) the <span class="good-t">Nash Equilibrium</span> — highlighted below.`;
+  document.querySelectorAll('.cell').forEach(c=>c.classList.remove('active','nash'));
+  document.getElementById('cell-DD').classList.add('active','nash');
+  flipCell('DD');
+});
+
+// ---------- SEQUENTIAL GAME ----------
+// Air India's best response given IndiGo's move, from the same payoff matrix
+function airIndiaBestResponse(root){
+  // root = 'D' or 'P' for IndiGo
+  if(root === 'D'){
+    // compare DD vs DP for air india payoff
+    return payoffs.DD[1] > payoffs.DP[1] ? 'D' : 'P';
+  } else {
+    return payoffs.PD[1] > payoffs.PP[1] ? 'D' : 'P';
+  }
+}
+
+document.querySelectorAll('.branch-btn[data-root]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.branch-btn[data-root]').forEach(b=>b.classList.remove('chosen'));
+    btn.classList.add('chosen');
+    const root = btn.dataset.root;
+    const best = airIndiaBestResponse(root);
+    const other = best === 'D' ? 'P' : 'D';
+    const key = root + best;
+    const keyOther = root + other;
+    const [pBestIG, pBestAI] = payoffs[key];
+    const [pOtherIG, pOtherAI] = payoffs[keyOther];
+
+    const resultRow = document.getElementById('seq-result');
+    resultRow.style.display = 'flex';
+    resultRow.innerHTML = `
+      <div class="leaf ${best==='D' ? '' : 'dim'} ${key==='DD' ? 'best' : ''}">
+        <div class="lp">AIR INDIA: DISCOUNT</div>
+        <div class="lv"><span class="ig-t">${payoffs[root+'D'][0]}</span>, <span class="ai-t">${payoffs[root+'D'][1]}</span></div>
+      </div>
+      <div class="leaf ${best==='P' ? '' : 'dim'} ${key==='DD' ? '' : (key===root+'P' ? 'best' : '')}">
+        <div class="lp">AIR INDIA: PREMIUM</div>
+        <div class="lv"><span class="ig-t">${payoffs[root+'P'][0]}</span>, <span class="ai-t">${payoffs[root+'P'][1]}</span></div>
+      </div>`;
+    // mark the actually-best leaf regardless of key ordering
+    resultRow.children[best==='D'?0:1].classList.add('best');
+    resultRow.children[best==='D'?1:0].classList.remove('best');
+
+    const rootLabel = root === 'D' ? 'Discount (Lite fare)' : 'Premium (hold full-service)';
+    const bestLabel = best === 'D' ? 'Discount' : 'Premium';
+
+    const log = document.getElementById('seq-log');
+    let msg = `IndiGo commits to <b class="ig-t">${rootLabel}</b> first — irreversibly, visibly (fleet scale, order book).<br>`;
+    msg += `Air India, reacting, compares its own payoffs: Discount gives it <b>${payoffs[root+'D'][1]}</b>, Premium gives it <b>${payoffs[root+'P'][1]}</b> → best response is <b class="ai-t">${bestLabel}</b>.<br>`;
+    msg += `Working backward, IndiGo anticipated this reply when it chose its own move. `;
+    if(root === 'D'){
+      msg += `Result: (<b>${pBestIG}</b>, <b>${pBestAI}</b>) — the same cell as the Nash Equilibrium, but now reached by <span class="good-t">backward induction</span> instead of a mutual guess. This is the <span class="good-t">Subgame Perfect Equilibrium</span>, and it matches what actually happened: IndiGo's Lite fare, then Air India's Basic fare.`;
+    } else {
+      msg += `Here IndiGo chose Premium first, so Air India optimally undercuts with Discount, leaving IndiGo with only <b>${pBestIG}</b> — worse than the <b>5</b> it could lock in by committing to Discount itself. This is exactly why IndiGo's real move was to commit to Discount, not Premium: a credible first mover picks the branch that's best for itself once the opponent's best reply is priced in.`;
+    }
+    log.innerHTML = msg;
+  });
+});
+</script>
+
+</body>
+</html>
